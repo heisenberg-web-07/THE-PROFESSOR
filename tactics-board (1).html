@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE PROFESSOR // Tactics Command Center</title>
+<style>
+  :root{
+    --pitch-dark: #0d2417;
+    --pitch-mid: #113020;
+    --pitch-line: rgba(255,255,255,0.55);
+    --bg: #0a0c0e;
+    --panel: #12161a;
+    --panel-2: #181d22;
+    --edge: #262d33;
+    --chalk: #e9edf0;
+    --dim: #8a949c;
+    --accent: #d4ff3f;
+    --accent-dim: #7a9422;
+    --us: #d4ff3f;
+    --them: #ff5a5f;
+    --them-dim: #7a2226;
+    --gk: #ffb347;
+    --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+    --font-body: 'Inter', 'Helvetica Neue', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--chalk); font-family:var(--font-body); min-height:100vh;}
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:#2a3138; border-radius:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  .app{display:flex; flex-direction:column; min-height:100vh;}
+
+  header{
+    background:linear-gradient(180deg, #14181c 0%, #0e1114 100%);
+    border-bottom:1px solid var(--edge);
+    padding:12px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    position:sticky; top:0; z-index:50;
+  }
+  .brand{display:flex; align-items:baseline; gap:10px;}
+  .brand .mark{font-family:var(--font-display); font-weight:700; font-size:20px; letter-spacing:0.5px; text-transform:uppercase;}
+  .brand .mark span{color:var(--accent);}
+  .brand .sub{font-family:var(--font-mono); font-size:9px; color:var(--dim); letter-spacing:1.5px; text-transform:uppercase;}
+  .tabbar{display:flex; gap:4px; background:var(--panel); border:1px solid var(--edge); border-radius:8px; padding:4px; flex-wrap:wrap;}
+  .tab-btn{
+    font-family:var(--font-display); font-size:11px; letter-spacing:0.6px; text-transform:uppercase;
+    color:var(--dim); background:transparent; border:none; padding:7px 12px; border-radius:5px; cursor:pointer; white-space:nowrap;
+  }
+  .tab-btn:hover{color:var(--chalk);}
+  .tab-btn.active{background:var(--accent); color:#0a0c0e;}
+
+  main{flex:1; padding:16px; max-width:1500px; width:100%; margin:0 auto;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  h2.section-title{font-family:var(--font-display); text-transform:uppercase; font-size:19px; letter-spacing:0.5px; margin-bottom:4px;}
+  p.section-desc{color:var(--dim); font-size:12.5px; margin-bottom:16px; max-width:680px; line-height:1.5;}
+
+  .board-layout{display:grid; grid-template-columns: 270px 1fr 270px; gap:14px; align-items:start;}
+  @media (max-width: 1200px){.board-layout{grid-template-columns: 1fr;}}
+
+  .panel{background:var(--panel); border:1px solid var(--edge); border-radius:10px; padding:14px;}
+  .panel + .panel{margin-top:12px;}
+  .panel-title{
+    font-family:var(--font-display); text-transform:uppercase; font-size:12px; letter-spacing:1px;
+    margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .panel-title.us{color:var(--us);}
+  .panel-title.them{color:var(--them);}
+
+  .bench-list{display:flex; flex-direction:column; gap:5px;}
+  .bench-card{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel-2); border:1px solid var(--edge); border-radius:7px; padding:7px 9px;
+    cursor:grab; transition:border-color .15s;
+  }
+  .bench-card:hover{border-color:var(--accent-dim);}
+  .bench-card.on-pitch{opacity:0.3;}
+  .bench-card .num{font-family:var(--font-mono); font-weight:700; font-size:12px; width:20px; text-align:center;}
+  .bench-card.us .num{color:var(--us);}
+  .bench-card.them .num{color:var(--them);}
+  .bench-card .info{flex:1; min-width:0;}
+  .bench-card .nm{font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .bench-card .role{font-size:9.5px; color:var(--dim); text-transform:uppercase; letter-spacing:0.5px;}
+
+  select, input[type=text], input[type=number], textarea{
+    width:100%; background:#0d1013; border:1px solid var(--edge); color:var(--chalk);
+    padding:7px 9px; border-radius:6px; font-family:var(--font-body); font-size:12.5px; outline:none;
+  }
+  select:focus, input:focus, textarea:focus{border-color:var(--accent-dim);}
+  label.field-label{font-size:9.5px; text-transform:uppercase; letter-spacing:0.7px; color:var(--dim); display:block; margin-bottom:4px; margin-top:9px;}
+  label.field-label:first-child{margin-top:0;}
+
+  button.btn{
+    font-family:var(--font-display); text-transform:uppercase; letter-spacing:0.5px; font-size:11px;
+    background:var(--accent); color:#0a0c0e; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600;
+  }
+  button.btn.secondary{background:transparent; border:1px solid var(--edge); color:var(--chalk);}
+  button.btn.danger{background:transparent; border:1px solid var(--them); color:var(--them);}
+  button.btn.them-btn{background:var(--them); color:#170808;}
+  button.btn:hover{filter:brightness(1.1);}
+  button.btn:disabled{opacity:0.35; cursor:not-allowed;}
+  .btn-row{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+
+  /* ===== PITCH ===== */
+  .pitch-wrap{background:var(--panel); border:1px solid var(--edge); border-radius:10px; padding:12px;}
+  .pitch-toolbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;}
+  .pitch-toolbar .left-tools, .pitch-toolbar .right-tools{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .formation-select{width:auto; min-width:150px;}
+
+  .overlay-chip{
+    font-family:var(--font-display); text-transform:uppercase; font-size:10px; letter-spacing:0.5px;
+    padding:6px 10px; border-radius:16px; border:1px solid var(--edge); background:var(--panel-2); color:var(--dim); cursor:pointer;
+  }
+  .overlay-chip.active{background:var(--accent); color:#0a0c0e; border-color:var(--accent);}
+  .overlay-chip.them-active{background:var(--them); color:#170808; border-color:var(--them);}
+
+  .pitch{
+    position:relative;
+    width:100%;
+    aspect-ratio: 30 / 40; /* accurate 6-a-side ratio, 30m wide x 40m long */
+    max-width:620px;
+    margin:0 auto;
+    background: var(--pitch-mid);
+    border-radius:4px;
+    border:2px solid var(--pitch-line);
+    overflow:hidden;
+    touch-action:none;
+  }
+  .pitch .stripe{
+    position:absolute; left:0; right:0; height:12.5%;
+    background:var(--pitch-dark);
+  }
+  .pitch svg.lines{position:absolute; inset:0; width:100%; height:100%; z-index:2;}
+  .goal-bar{
+    position:absolute; height:3px; background:#fff; z-index:3;
+    left:38%; width:24%;
+  }
+  .goal-bar.top{top:0;}
+  .goal-bar.bottom{bottom:0;}
+  .goal-net{
+    position:absolute; left:38%; width:24%; height:3%;
+    background:repeating-linear-gradient(45deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 2px, transparent 2px, transparent 5px);
+    z-index:1;
+  }
+  .goal-net.top{top:-3%;}
+  .goal-net.bottom{bottom:-3%;}
+
+  .token{
+    position:absolute; width:11.5%; aspect-ratio:1/1; transform:translate(-50%,-50%);
+    display:flex; align-items:center; justify-content:center; cursor:grab; user-select:none; z-index:10;
+  }
+  .token:active{cursor:grabbing; z-index:25;}
+  .token .circle{
+    width:100%; height:100%; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #3a4650, #1b2126 70%);
+    border:2px solid var(--us);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-weight:700; font-size:clamp(9px,2.3vw,14px); color:var(--chalk);
+    box-shadow:0 3px 8px rgba(0,0,0,0.6); position:relative;
+  }
+  .token.them .circle{
+    border-color:var(--them);
+    background:radial-gradient(circle at 35% 30%, #4a2a2c, #1f1416 70%);
+  }
+  .token.gk .circle{border-color:var(--gk); border-width:2.5px;}
+  .token .tag{
+    position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:2px;
+    font-size:8px; color:var(--chalk); background:rgba(0,0,0,0.65); padding:1px 4px; border-radius:3px;
+    white-space:nowrap; letter-spacing:0.2px; pointer-events:none;
+  }
+
+  .arrow-layer{position:absolute; inset:0; pointer-events:none; z-index:6;}
+
+  .legend-row{display:flex; gap:12px; justify-content:center; margin-top:8px; flex-wrap:wrap; font-size:10.5px; color:var(--dim);}
+  .legend-row .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle;}
+
+  .bench-card.pending-sub{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); animation:pulse-sub 1.2s infinite;}
+  @keyframes pulse-sub{0%,100%{opacity:1;} 50%{opacity:0.6;}}
+  .token.sub-target .circle{cursor:pointer; box-shadow:0 0 0 3px var(--accent), 0 3px 8px rgba(0,0,0,0.6);}
+
+  .player-form-grid{display:grid; grid-template-columns:1fr 1fr; gap:0 8px;}
+
+  table.roster{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.roster th{
+    text-align:left; font-family:var(--font-display); text-transform:uppercase; font-size:10px; letter-spacing:0.5px;
+    color:var(--dim); padding:7px 8px; border-bottom:1px solid var(--edge);
+  }
+  table.roster td{padding:8px 8px; border-bottom:1px solid #1b2126;}
+  table.roster tr:hover td{background:#161b1f;}
+  .pos-badge{display:inline-block; font-family:var(--font-mono); font-size:9.5px; font-weight:700; padding:2px 5px; border-radius:4px; background:#1e2530; color:var(--accent);}
+  .pos-badge.them-badge{color:var(--them); background:#2a1a1c;}
+  .icon-btn{background:transparent; border:1px solid var(--edge); color:var(--dim); padding:4px 7px; border-radius:5px; font-size:10.5px; cursor:pointer; margin-right:4px;}
+  .icon-btn:hover{color:var(--chalk); border-color:var(--accent-dim);}
+
+  .brief-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(270px,1fr)); gap:12px;}
+  .brief-card{background:var(--panel); border:1px solid var(--edge); border-left:3px solid var(--accent); border-radius:8px; padding:14px;}
+  .brief-card h3{font-family:var(--font-display); text-transform:uppercase; font-size:13px; letter-spacing:0.5px; margin-bottom:7px;}
+  .brief-card p{font-size:12.5px; color:#c3cad0; line-height:1.5;}
+  .brief-card.them-card{border-left-color:var(--them);}
+
+  .empty-state{text-align:center; padding:30px 16px; color:var(--dim); font-size:12.5px;}
+
+  .toast{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--accent); color:#0a0c0e; padding:9px 16px; border-radius:8px;
+    font-family:var(--font-display); font-size:11px; text-transform:uppercase; letter-spacing:0.5px; font-weight:700;
+    opacity:0; pointer-events:none; transition:all .25s ease; z-index:200;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .small-note{font-size:10.5px; color:var(--dim); margin-top:5px; line-height:1.5;}
+  .key-line{display:flex; align-items:center; gap:6px; font-size:11px; margin-top:4px;}
+  .key-line .swatch{width:16px; height:0; border-top:2px dashed; display:inline-block;}
+
+  .scenario-preset{
+    display:block; width:100%; text-align:left; background:var(--panel-2); border:1px solid var(--edge);
+    color:var(--chalk); padding:8px 10px; border-radius:7px; font-size:11.5px; cursor:pointer; margin-bottom:6px;
+  }
+  .scenario-preset:hover{border-color:var(--accent-dim);}
+  .scenario-preset b{color:var(--accent); font-size:11px; display:block; margin-bottom:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="mark">THE <span>PROFESSOR</span></div>
+      <div class="sub">6-A-SIDE COMMAND CENTER</div>
+    </div>
+    <div class="tabbar" id="tabbar">
+      <button class="tab-btn active" data-view="board">Tactics Board</button>
+      <button class="tab-btn" data-view="roster">Squad DB</button>
+      <button class="tab-btn" data-view="setpieces">Set Pieces</button>
+      <button class="tab-btn" data-view="briefing">Briefing Room</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============ BOARD VIEW ============ -->
+    <div class="view active" id="view-board">
+      <h2 class="section-title">Tactics Board — Full Pitch, Both Teams</h2>
+      <p class="section-desc">Accurate 6-a-side turf (30m × 40m, curved penalty arcs per FA small-sided spec). Your 6 starters in lime, opponent's 6 in red. Drag to position either team, load a scenario preset, and toggle the press / pass / cross overlays to see the pattern instantly.</p>
+
+      <div class="board-layout">
+        <!-- LEFT: OUR TEAM -->
+        <div>
+          <div class="panel">
+            <div class="panel-title us">Our Bench <span id="benchCountUs" style="color:var(--dim); font-weight:400; font-size:10px;"></span></div>
+            <div class="bench-list" id="benchListUs"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title us">Our Shape</div>
+            <select class="formation-select" id="formationSelectUs" style="width:100%;">
+              <option value="attack132" selected>1-3-2 (Starting XI)</option>
+              <option value="diamond">1-2-1 Diamond</option>
+              <option value="box22">2-2 Box (Defensive)</option>
+              <option value="overload132">1-3-2 (Chasing)</option>
+            </select>
+            <button class="btn" id="applyFormationUsBtn" style="width:100%; margin-top:8px;">Snap Our Team</button>
+          </div>
+        </div>
+
+        <!-- CENTER: PITCH -->
+        <div class="pitch-wrap">
+          <div class="pitch-toolbar">
+            <div class="left-tools">
+              <select id="scenarioSelect" style="width:auto; min-width:180px;">
+                <option value="">— Load Match Scenario —</option>
+                <option value="press212">Counter-Press vs 2-1-2</option>
+                <option value="pressdiamond">Counter vs Diamond</option>
+                <option value="lowblock">Breaking a Low Block</option>
+                <option value="chasing">Chasing the Game (subs on)</option>
+                <option value="corner">Corner Routine</option>
+              </select>
+              <button class="btn secondary" id="loadScenarioBtn">Load</button>
+            </div>
+            <div class="right-tools">
+              <div class="overlay-chip" data-layer="press">Press Triggers</div>
+              <div class="overlay-chip" data-layer="pass">Pass Lanes</div>
+              <div class="overlay-chip" data-layer="cross">Cross Routine</div>
+              <button class="btn secondary" id="clearOverlaysBtn">Clear Lines</button>
+            </div>
+          </div>
+
+          <div class="pitch" id="pitch">
+            <!-- stripes for turf feel -->
+            <div class="stripe" style="top:0%;"></div>
+            <div class="stripe" style="top:25%;"></div>
+            <div class="stripe" style="top:50%;"></div>
+            <div class="stripe" style="top:75%;"></div>
+
+            <svg class="lines" viewBox="0 0 100 133.33" preserveAspectRatio="none">
+              <!-- outer boundary -->
+              <rect x="0.5" y="0.5" width="99" height="132.33" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.4"/>
+              <!-- halfway line -->
+              <line x1="0" y1="66.67" x2="100" y2="66.67" stroke="rgba(255,255,255,0.55)" stroke-width="0.4"/>
+              <!-- centre circle r=2.75m -> pitch width 30m = 100 units, so r = 2.75/30*100 = 9.17 -->
+              <circle cx="50" cy="66.67" r="9.17" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.4"/>
+              <circle cx="50" cy="66.67" r="0.6" fill="rgba(255,255,255,0.55)"/>
+              <!-- TOP penalty arc: center of goal, radius 6m from goal line center, drawn as arc into pitch -->
+              <!-- goal line length scale: 40m long -> 133.33 units, so 6m = 20 units -->
+              <path d="M 30 0 A 20 20 0 0 0 70 0" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.4"/>
+              <!-- penalty spot top: 6m from line -->
+              <circle cx="50" cy="20" r="0.6" fill="rgba(255,255,255,0.55)"/>
+              <!-- BOTTOM penalty arc -->
+              <path d="M 30 133.33 A 20 20 0 0 1 70 133.33" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.4"/>
+              <circle cx="50" cy="113.33" r="0.6" fill="rgba(255,255,255,0.55)"/>
+              <!-- corner arcs (small, r=1m -> 3.33 units on length scale, use ~2.5 avg) -->
+              <path d="M 0 3 A 3 3 0 0 0 3 0" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.4"/>
+              <path d="M 97 0 A 3 3 0 0 0 100 3" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.4"/>
+              <path d="M 0 130.33 A 3 3 0 0 1 3 133.33" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.4"/>
+              <path d="M 100 130.33 A 3 3 0 0 0 97 133.33" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.4"/>
+            </svg>
+
+            <div class="goal-net top"></div>
+            <div class="goal-bar top"></div>
+            <div class="goal-net bottom"></div>
+            <div class="goal-bar bottom"></div>
+
+            <div class="arrow-layer" id="arrowLayer"></div>
+            <!-- tokens injected here -->
+          </div>
+
+          <div class="legend-row">
+            <span><span class="dot" style="background:var(--us);"></span>Us</span>
+            <span><span class="dot" style="background:var(--them);"></span>Opponent</span>
+            <span><span class="dot" style="background:var(--gk); border:1px solid #fff;"></span>Goalkeeper (thick ring)</span>
+          </div>
+          <div class="legend-row" id="overlayLegend"></div>
+        </div>
+
+        <!-- RIGHT: OPPONENT -->
+        <div>
+          <div class="panel">
+            <div class="panel-title them">Opponent Bench <span id="benchCountThem" style="color:var(--dim); font-weight:400; font-size:10px;"></span></div>
+            <div class="bench-list" id="benchListThem"></div>
+            <div class="small-note">Generic opponent placeholders — edit names/formation in Squad DB → Opponent tab, or just leave as "Opp 1–6" for pure shape analysis.</div>
+          </div>
+          <div class="panel">
+            <div class="panel-title them">Their Shape</div>
+            <select class="formation-select" id="formationSelectThem" style="width:100%;">
+              <option value="opp212" selected>2-1-2 (Wide overload)</option>
+              <option value="oppdiamond">Diamond (1-2-1)</option>
+              <option value="oppbox">Box (2-2)</option>
+              <option value="opp311">3-1-1 (Low block)</option>
+              <option value="opp221">2-2-1 (Direct)</option>
+            </select>
+            <button class="btn them-btn" id="applyFormationThemBtn" style="width:100%; margin-top:8px;">Snap Their Team</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Counter Brief</div>
+            <div id="counterBrief" class="small-note"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ROSTER VIEW ============ -->
+    <div class="view" id="view-roster">
+      <h2 class="section-title">Squad Database</h2>
+      <p class="section-desc">Your 9-man squad drives the board on the left. The opponent roster on the right is generic by default — rename if you've scouted them, or leave blank and just work off their formation shape.</p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;" id="rosterSplit">
+        <div>
+          <div class="panel">
+            <div class="panel-title us" id="formTitleUs">Add Player — Our Squad</div>
+            <div class="player-form-grid">
+              <div><label class="field-label">Name</label><input type="text" id="pName" placeholder="e.g. Sainath"></div>
+              <div><label class="field-label">Squad Number</label><input type="number" id="pNumber" placeholder="e.g. 9" min="1" max="99"></div>
+            </div>
+            <label class="field-label">Position / Role</label>
+            <select id="pPosition">
+              <option value="GK">GK — Goalkeeper</option>
+              <option value="DEF">Defender</option>
+              <option value="WIDE">Midfielder — Wide/Half</option>
+              <option value="PIVOT10">Midfielder — Deep 10</option>
+              <option value="STRIKER">Attacker</option>
+              <option value="FLEX">Flex / Utility</option>
+            </select>
+            <label style="display:flex; align-items:center; gap:6px; margin-top:9px; font-size:12px;">
+              <input type="checkbox" id="pStarter" style="width:auto;"> Starting XI
+            </label>
+            <div class="player-form-grid">
+              <div><label class="field-label">Pace <span id="paceVal" style="color:var(--accent);">7</span></label><input type="range" id="pPace" min="1" max="10" value="7"></div>
+              <div><label class="field-label">Technique <span id="techVal" style="color:var(--accent);">7</span></label><input type="range" id="pTech" min="1" max="10" value="7"></div>
+              <div><label class="field-label">Stamina <span id="stamVal" style="color:var(--accent);">7</span></label><input type="range" id="pStamina" min="1" max="10" value="7"></div>
+              <div><label class="field-label">Defense <span id="defVal" style="color:var(--accent);">7</span></label><input type="range" id="pDef" min="1" max="10" value="7"></div>
+            </div>
+            <label class="field-label">Notes</label>
+            <textarea id="pNotes" rows="2" placeholder="Strengths, weaknesses, tendencies"></textarea>
+            <div class="btn-row">
+              <button class="btn" id="savePlayerBtn">Add Player</button>
+              <button class="btn secondary" id="cancelEditBtn" style="display:none;">Cancel Edit</button>
+            </div>
+            <button class="btn danger" id="resetSquadBtn" style="width:100%; margin-top:10px;">Reset Squad to Correct Default (Deep/Sarvesh/Lakshyya/Viraj/Sainath/Suhaan starting)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-title them">Opponent Squad (editable)</div>
+            <p class="small-note" style="margin-bottom:8px;">Default names are placeholders. Click Edit on any row to rename after scouting, or just leave generic.</p>
+            <div style="overflow-x:auto;">
+              <table class="roster" id="oppRosterTable">
+                <thead><tr><th>#</th><th>Name</th><th>Role</th><th></th></tr></thead>
+                <tbody id="oppRosterBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div class="panel-title us">Our Full Roster <span id="rosterCount" style="color:var(--dim); font-weight:400; font-size:10px;"></span></div>
+        <div style="overflow-x:auto;">
+          <table class="roster" id="rosterTable">
+            <thead><tr><th>#</th><th>Name</th><th>Role</th><th>XI</th><th>Pace</th><th>Tech</th><th>Stam</th><th>Def</th><th></th></tr></thead>
+            <tbody id="rosterBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="rosterEmpty" style="display:none;">No players yet.</div>
+      </div>
+    </div>
+
+    <!-- ============ SET PIECES VIEW ============ -->
+    <div class="view" id="view-setpieces">
+      <h2 class="section-title">Set Piece Designer</h2>
+      <p class="section-desc">Rehearsed routines shown directly on the pitch. Select one to load both teams into position with the pass/cross arrows drawn automatically.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;" id="spChips">
+        <div class="overlay-chip active" data-sp="kickoff">Kick-Off</div>
+        <div class="overlay-chip" data-sp="corner">Corner / Kick-In</div>
+        <div class="overlay-chip" data-sp="freekick">Direct Free Kick</div>
+        <div class="overlay-chip" data-sp="defensive">Defensive Set Piece</div>
+      </div>
+      <div id="spContent" class="brief-grid"></div>
+      <p class="small-note" style="margin-top:12px;">Go to the Tactics Board and pick the matching option in "Load Match Scenario" (Corner Routine is wired up) to see the runs drawn on the accurate pitch.</p>
+    </div>
+
+    <!-- ============ BRIEFING ROOM ============ -->
+    <div class="view" id="view-briefing">
+      <h2 class="section-title">Pre-Match & In-Game Team Talks</h2>
+      <p class="section-desc">Say these in the huddle.</p>
+      <div class="brief-grid">
+        <div class="brief-card"><h3>Pre-Match — Neutral Kickoff</h3><p>First five minutes decide the tone. Press like the ball's on fire — win it back in five seconds or reset, no exceptions. Whoever wins the first 50-50 sets the standard.</p></div>
+        <div class="brief-card"><h3>Leading (1 goal)</h3><p>Control it forward, don't sit back — sitting back at this pitch size turns leads into draws. Patience with the ball, discipline off it. One rash tackle here is a penalty against us.</p></div>
+        <div class="brief-card"><h3>Leading (2+ goals)</h3><p>Game management. Slow restarts, keep won corners in the corner. Fresh legs in on schedule, identical shape — don't let subs change how we defend.</p></div>
+        <div class="brief-card"><h3>Chasing (down 1)</h3><p>Shape stays. Press ten meters higher, the 10 makes the third-man run instead of recycling. One goal is nothing on this pitch — we'll get four or five clear looks if we stay calm.</p></div>
+        <div class="brief-card"><h3>Chasing (down 2+, late)</h3><p>Structured chaos. GK becomes a spare outfield man in possession — every situation is 6v5 in their half. Freshest legs on right now. Every restart is rehearsed, not an afterthought.</p></div>
+        <div class="brief-card"><h3>Half-Time / Between Games</h3><p>Tournament football is won on fumes in the final. If you've got 10% left, spend it on recovery now, not showboating. We win this as nine, not as six.</p></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const K_PLAYERS = 'players-v3';
+  const K_OPP = 'opponents-v3';
+  const K_POS_US = 'pos-us-v3';
+  const K_POS_THEM = 'pos-them-v3';
+  const K_SCHEMA = 'schema-version-v3';
+  const CURRENT_SCHEMA = 2; // bump this whenever the canonical default lineup changes
+  const DEFAULT_STARTERS = ['Deep','Sarvesh','Lakshyya','Viraj','Sainath','Suhaan'];
+  let hasStorage = typeof window.storage !== 'undefined';
+
+  let players = [];
+  let opponents = [];
+  let posUs = {};
+  let posThem = {};
+  let editingId = null;
+  let activeLayers = new Set();
+
+  const uid = () => 'p_' + Math.random().toString(36).slice(2,9);
+  const roleLabel = {GK:'Goalkeeper', DEF:'Defender', WIDE:'Midfielder', PIVOT10:'Deep 10', STRIKER:'Attacker', FLEX:'Flex'};
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 1700);
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+  // ---------- PERSISTENCE ----------
+  async function loadAll(){
+    if(!hasStorage){
+      seedUs(); seedOpponents();
+      renderAll();
+      applyFormation('us','attack132');
+      applyFormation('them','opp212');
+      return;
+    }
+    try{ const r = await window.storage.get(K_PLAYERS); players = r ? JSON.parse(r.value) : []; }catch(e){ players = []; }
+    try{ const r = await window.storage.get(K_OPP); opponents = r ? JSON.parse(r.value) : []; }catch(e){ opponents = []; }
+    try{ const r = await window.storage.get(K_POS_US); posUs = r ? JSON.parse(r.value) : {}; }catch(e){ posUs = {}; }
+    try{ const r = await window.storage.get(K_POS_THEM); posThem = r ? JSON.parse(r.value) : {}; }catch(e){ posThem = {}; }
+
+    let fresh = false;
+    if(players.length===0){ seedUs(); await savePlayers(); fresh = true; }
+    if(opponents.length===0){ seedOpponents(); await saveOpponents(); }
+
+    // ---- ONE-TIME MIGRATION: correct any stale starter flags from before schema versioning existed ----
+    let storedSchema = 0;
+    try{ const r = await window.storage.get(K_SCHEMA); storedSchema = r ? parseInt(r.value) : 0; }catch(e){ storedSchema = 0; }
+    let migrated = false;
+    if(storedSchema < CURRENT_SCHEMA && !fresh){
+      let changed = false;
+      players.forEach(p=>{
+        if(DEFAULT_STARTERS.includes(p.name) && !p.starter){ p.starter = true; changed = true; }
+        if(!DEFAULT_STARTERS.includes(p.name) && p.starter && ['Daksh','Rehaan','Melvin'].includes(p.name)){ p.starter = false; changed = true; }
+      });
+      if(changed){ await savePlayers(); migrated = true; }
+      try{ await window.storage.set(K_SCHEMA, String(CURRENT_SCHEMA)); }catch(e){}
+    } else if(fresh){
+      try{ await window.storage.set(K_SCHEMA, String(CURRENT_SCHEMA)); }catch(e){}
+    }
+
+    // ---- PERMANENT SAFEGUARD: validate exactly 6 starters every single load, self-heal if not ----
+    const starterCount = players.filter(p=>p.starter).length;
+    let selfHealed = false;
+    if(players.length===9 && starterCount !== 6){
+      // Prefer name-based canonical correction if this looks like the known default squad;
+      // otherwise fall back to "first 6 by squad number" so the app never silently ships a broken lineup.
+      const namesMatchKnownSquad = players.every(p => DEFAULT_STARTERS.includes(p.name) || ['Daksh','Rehaan','Melvin'].includes(p.name));
+      if(namesMatchKnownSquad){
+        players.forEach(p=>{ p.starter = DEFAULT_STARTERS.includes(p.name); });
+      } else {
+        const sorted = players.slice().sort((a,b)=>a.number-b.number);
+        sorted.forEach((p,i)=>{ p.starter = i < 6; });
+      }
+      await savePlayers();
+      selfHealed = true;
+    }
+
+    renderAll();
+    if(fresh && Object.keys(posUs).length===0){ applyFormation('us','attack132'); }
+    if(Object.keys(posThem).length===0){ applyFormation('them','opp212'); }
+    if(migrated || selfHealed){
+      toast('Lineup data was inconsistent — corrected to your saved Starting XI');
+      applyFormation('us', document.getElementById('formationSelectUs').value);
+    }
+
+    // ---- ONE-TIME REQUESTED SUBSTITUTION: bring Daksh on for Viraj on the pitch itself ----
+    // Runs last so it always wins over any formation auto-snap above, and only ever fires once.
+    let subApplied = false;
+    try{ const r = await window.storage.get('applied-daksh-for-viraj'); subApplied = r ? r.value === 'true' : false; }catch(e){ subApplied = false; }
+    if(!subApplied){
+      const viraj = players.find(p=>p.name==='Viraj');
+      const daksh = players.find(p=>p.name==='Daksh');
+      if(viraj && daksh && posUs[viraj.id] && !posUs[daksh.id]){
+        posUs[daksh.id] = posUs[viraj.id];
+        delete posUs[viraj.id];
+        await savePosUs();
+        renderPitchTokens(); renderBench();
+        toast('Daksh ON for Viraj');
+      }
+      try{ await window.storage.set('applied-daksh-for-viraj', 'true'); }catch(e){}
+    }
+  }
+
+  function seedUs(){
+    players = [
+      {id:uid(), name:'Deep', number:1, position:'GK', pace:5, tech:6, stamina:7, def:8, notes:'Starting #1 keeper.', starter:true},
+      {id:uid(), name:'Sarvesh', number:4, position:'DEF', pace:6, tech:6, stamina:7, def:8, notes:'Lone defender, screens in front of Deep.', starter:true},
+      {id:uid(), name:'Lakshyya', number:8, position:'WIDE', pace:7, tech:7, stamina:8, def:6, notes:'Engine-room midfielder.', starter:true},
+      {id:uid(), name:'Viraj', number:6, position:'PIVOT10', pace:6, tech:7, stamina:7, def:6, notes:'Deep 10 / third midfield body.', starter:true},
+      {id:uid(), name:'Sainath', number:9, position:'STRIKER', pace:7, tech:7, stamina:7, def:4, notes:'Starting attacker.', starter:true},
+      {id:uid(), name:'Suhaan', number:11, position:'STRIKER', pace:7, tech:7, stamina:7, def:4, notes:'Starting attacker, partners Sainath.', starter:true},
+      {id:uid(), name:'Daksh', number:5, position:'DEF', pace:6, tech:6, stamina:7, def:7, notes:'Rolling sub — defender.', starter:false},
+      {id:uid(), name:'Rehaan', number:12, position:'GK', pace:5, tech:6, stamina:7, def:7, notes:'Backup keeper.', starter:false},
+      {id:uid(), name:'Melvin', number:7, position:'DEF', pace:6, tech:6, stamina:7, def:7, notes:'Rolling sub — defender.', starter:false},
+    ];
+  }
+  function seedOpponents(){
+    opponents = [
+      {id:uid(), name:'Opp GK', number:1, position:'GK'},
+      {id:uid(), name:'Opp Def L', number:2, position:'DEF'},
+      {id:uid(), name:'Opp Def R', number:3, position:'DEF'},
+      {id:uid(), name:'Opp Mid', number:4, position:'WIDE'},
+      {id:uid(), name:'Opp Fwd L', number:9, position:'STRIKER'},
+      {id:uid(), name:'Opp Fwd R', number:10, position:'STRIKER'},
+    ];
+  }
+  async function savePlayers(){ if(hasStorage) try{ await window.storage.set(K_PLAYERS, JSON.stringify(players)); }catch(e){} }
+  async function saveOpponents(){ if(hasStorage) try{ await window.storage.set(K_OPP, JSON.stringify(opponents)); }catch(e){} }
+  async function savePosUs(){ if(hasStorage) try{ await window.storage.set(K_POS_US, JSON.stringify(posUs)); }catch(e){} }
+  async function savePosThem(){ if(hasStorage) try{ await window.storage.set(K_POS_THEM, JSON.stringify(posThem)); }catch(e){} }
+
+  // ---------- TABS ----------
+  document.getElementById('tabbar').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.tab-btn'); if(!btn) return;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  });
+
+  document.getElementById('resetSquadBtn').addEventListener('click', async ()=>{
+    if(!confirm('This resets everyone\'s Starting XI flag to the correct default (Deep, Sarvesh, Lakshyya, Viraj, Sainath, Suhaan starting; Daksh, Rehaan, Melvin on bench). Continue?')) return;
+    const startersByName = ['Deep','Sarvesh','Lakshyya','Viraj','Sainath','Suhaan'];
+    players.forEach(p=>{ p.starter = startersByName.includes(p.name); });
+    await savePlayers();
+    renderAll();
+    applyFormation('us','attack132');
+    toast('Squad reset — correct six now starting');
+  });
+
+  // ---------- ROSTER FORM (US) ----------
+  [['pPace','paceVal'],['pTech','techVal'],['pStamina','stamVal'],['pDef','defVal']].forEach(([id,valId])=>{
+    document.getElementById(id).addEventListener('input', e=>{ document.getElementById(valId).textContent = e.target.value; });
+  });
+
+  document.getElementById('savePlayerBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('pName').value.trim();
+    if(!name){ toast('Enter a name'); return; }
+    const number = parseInt(document.getElementById('pNumber').value) || (players.length+1);
+    const data = {
+      name, number,
+      position: document.getElementById('pPosition').value,
+      starter: document.getElementById('pStarter').checked,
+      pace: parseInt(document.getElementById('pPace').value),
+      tech: parseInt(document.getElementById('pTech').value),
+      stamina: parseInt(document.getElementById('pStamina').value),
+      def: parseInt(document.getElementById('pDef').value),
+      notes: document.getElementById('pNotes').value.trim(),
+    };
+    // Safeguard: never allow a save that pushes Starting XI above 6 — this is exactly
+    // how the Daksh/Viraj mix-up happened (a stray checkbox tick with no limit enforced).
+    if(data.starter){
+      const currentStarterCount = players.filter(p=>p.starter && p.id!==editingId).length;
+      if(currentStarterCount >= 6){
+        toast('Starting XI already has 6 — uncheck someone else first');
+        return;
+      }
+    }
+    if(editingId){
+      const idx = players.findIndex(p=>p.id===editingId);
+      if(idx>-1) players[idx] = {...players[idx], ...data};
+      toast('Player updated'); editingId=null;
+      document.getElementById('cancelEditBtn').style.display='none';
+      document.getElementById('formTitleUs').textContent = 'Add Player — Our Squad';
+      document.getElementById('savePlayerBtn').textContent = 'Add Player';
+    } else {
+      if(players.length>=9){ toast('Squad full — 9 max'); return; }
+      players.push({id:uid(), ...data});
+      toast('Player added');
+    }
+    clearForm(); await savePlayers(); renderAll();
+  });
+  document.getElementById('cancelEditBtn').addEventListener('click', ()=>{
+    editingId=null; clearForm();
+    document.getElementById('cancelEditBtn').style.display='none';
+    document.getElementById('formTitleUs').textContent = 'Add Player — Our Squad';
+    document.getElementById('savePlayerBtn').textContent = 'Add Player';
+  });
+  function clearForm(){
+    document.getElementById('pName').value=''; document.getElementById('pNumber').value='';
+    document.getElementById('pPosition').value='GK'; document.getElementById('pStarter').checked=false;
+    ['pPace','pTech','pStamina','pDef'].forEach(id=>document.getElementById(id).value=7);
+    ['paceVal','techVal','stamVal','defVal'].forEach(id=>document.getElementById(id).textContent='7');
+    document.getElementById('pNotes').value='';
+  }
+  function editPlayer(id){
+    const p = players.find(x=>x.id===id); if(!p) return;
+    editingId = id;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pNumber').value = p.number;
+    document.getElementById('pPosition').value = p.position;
+    document.getElementById('pStarter').checked = !!p.starter;
+    document.getElementById('pPace').value = p.pace; document.getElementById('paceVal').textContent = p.pace;
+    document.getElementById('pTech').value = p.tech; document.getElementById('techVal').textContent = p.tech;
+    document.getElementById('pStamina').value = p.stamina; document.getElementById('stamVal').textContent = p.stamina;
+    document.getElementById('pDef').value = p.def; document.getElementById('defVal').textContent = p.def;
+    document.getElementById('pNotes').value = p.notes||'';
+    document.getElementById('formTitleUs').textContent = 'Edit: ' + p.name;
+    document.getElementById('savePlayerBtn').textContent = 'Save Changes';
+    document.getElementById('cancelEditBtn').style.display='inline-block';
+    document.querySelector('[data-view="roster"]').click();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  async function removePlayer(id){
+    players = players.filter(p=>p.id!==id);
+    delete posUs[id];
+    await savePlayers(); await savePosUs();
+    renderAll(); toast('Removed');
+  }
+
+  function editOpponent(id){
+    const p = opponents.find(x=>x.id===id); if(!p) return;
+    const newName = prompt('Rename opponent player:', p.name);
+    if(newName && newName.trim()){ p.name = newName.trim(); saveOpponents(); renderAll(); toast('Updated'); }
+  }
+
+  // ---------- RENDER: ROSTER TABLES ----------
+  function barCell(val10){
+    const pct = clamp(val10,0,10)*10;
+    return `<div style="display:flex;align-items:center;gap:5px;"><div style="width:44px;height:5px;background:#232a30;border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--accent);"></div></div></div>`;
+  }
+  function renderRoster(){
+    const body = document.getElementById('rosterBody');
+    body.innerHTML='';
+    document.getElementById('rosterEmpty').style.display = players.length?'none':'block';
+    document.getElementById('rosterCount').textContent = `(${players.length}/9)`;
+    players.slice().sort((a,b)=>a.number-b.number).forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-family:var(--font-mono);color:var(--us);font-weight:700;">${p.number}</td>
+        <td>${escapeHtml(p.name)}</td>
+        <td><span class="pos-badge">${roleLabel[p.position]||p.position}</span></td>
+        <td>${p.starter ? '<span style="color:var(--accent);">●</span>' : '<span style="color:var(--dim);">bench</span>'}</td>
+        <td>${barCell(p.pace)}</td><td>${barCell(p.tech)}</td><td>${barCell(p.stamina)}</td><td>${barCell(p.def)}</td>
+        <td style="white-space:nowrap;"><button class="icon-btn" data-edit="${p.id}">Edit</button><button class="icon-btn" data-del="${p.id}">Del</button></td>
+      `;
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editPlayer(b.dataset.edit)));
+    body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>removePlayer(b.dataset.del)));
+  }
+  function renderOppRoster(){
+    const body = document.getElementById('oppRosterBody');
+    body.innerHTML='';
+    opponents.slice().sort((a,b)=>a.number-b.number).forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-family:var(--font-mono);color:var(--them);font-weight:700;">${p.number}</td>
+        <td>${escapeHtml(p.name)}</td>
+        <td><span class="pos-badge them-badge">${roleLabel[p.position]||p.position}</span></td>
+        <td><button class="icon-btn" data-editopp="${p.id}">Rename</button></td>
+      `;
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('[data-editopp]').forEach(b=>b.addEventListener('click',()=>editOpponent(b.dataset.editopp)));
+  }
+
+  // ---------- BENCH ----------
+  let pendingSubIn = null; // player id waiting to come on
+  function renderBench(){
+    const listUs = document.getElementById('benchListUs');
+    const listThem = document.getElementById('benchListThem');
+    listUs.innerHTML=''; listThem.innerHTML='';
+    document.getElementById('benchCountUs').textContent = `(${players.length})`;
+    document.getElementById('benchCountThem').textContent = `(${opponents.length})`;
+
+    if(players.length===0){ listUs.innerHTML = '<div class="empty-state">Add players in Squad DB.</div>'; }
+    players.slice().sort((a,b)=>a.number-b.number).forEach(p=>{
+      const onPitch = !!posUs[p.id];
+      const card = document.createElement('div');
+      card.className = 'bench-card us' + (onPitch?' on-pitch':'') + (pendingSubIn===p.id?' pending-sub':'');
+      card.draggable = true; card.dataset.id = p.id; card.dataset.team='us';
+      const subBtn = (!onPitch) ? `<button class="icon-btn sub-on-btn" data-subin="${p.id}" style="margin-left:auto;">${pendingSubIn===p.id?'Cancel':'Sub On'}</button>` : '';
+      card.innerHTML = `<div class="num">${p.number}</div><div class="info"><div class="nm">${escapeHtml(p.name)}</div><div class="role">${roleLabel[p.position]}${p.starter?' · XI':''}</div></div>${subBtn}`;
+      card.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', JSON.stringify({id:p.id, team:'us'})); });
+      listUs.appendChild(card);
+    });
+    listUs.querySelectorAll('.sub-on-btn').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const id = btn.dataset.subin;
+        if(pendingSubIn===id){
+          pendingSubIn = null;
+          toast('Substitution cancelled');
+        } else {
+          const onPitchCount = Object.keys(posUs).length;
+          if(onPitchCount < 6){
+            // pitch not full yet, just place them straight on
+            placePlayerAt('us', id, 50, 100);
+            return;
+          }
+          pendingSubIn = id;
+          const p = players.find(pl=>pl.id===id);
+          toast(`Now tap the player on the pitch coming OFF for ${p ? p.name : 'this sub'}`);
+        }
+        renderBench();
+        renderPitchTokens();
+      });
+    });
+
+    opponents.slice().sort((a,b)=>a.number-b.number).forEach(p=>{
+      const onPitch = !!posThem[p.id];
+      const card = document.createElement('div');
+      card.className = 'bench-card them' + (onPitch?' on-pitch':'');
+      card.draggable = true; card.dataset.id = p.id; card.dataset.team='them';
+      card.innerHTML = `<div class="num">${p.number}</div><div class="info"><div class="nm">${escapeHtml(p.name)}</div><div class="role">${roleLabel[p.position]}</div></div>`;
+      card.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', JSON.stringify({id:p.id, team:'them'})); });
+      card.addEventListener('click', ()=>{ if(!posThem[p.id]) placePlayerAt('them', p.id, 50, 30); });
+      listThem.appendChild(card);
+    });
+  }
+
+  // ---------- PITCH DRAG/DROP ----------
+  const pitch = document.getElementById('pitch');
+  pitch.addEventListener('dragover', e=>e.preventDefault());
+  pitch.addEventListener('drop', e=>{
+    e.preventDefault();
+    let data;
+    try{ data = JSON.parse(e.dataTransfer.getData('text/plain')); }catch(err){ return; }
+    if(!data || !data.id) return;
+    const rect = pitch.getBoundingClientRect();
+    const x = clamp(((e.clientX-rect.left)/rect.width)*100, 4, 96);
+    const y = clamp(((e.clientY-rect.top)/rect.height)*100, 3, 97);
+
+    const posMap = data.team==='us' ? posUs : posThem;
+    const isAlreadyOnPitch = !!posMap[data.id];
+
+    if(!isAlreadyOnPitch && Object.keys(posMap).length >= 6){
+      // team is full — check if dropped close enough to an existing teammate to swap them off
+      const DROP_RADIUS = 9; // % units
+      let swapTargetId = null;
+      Object.entries(posMap).forEach(([existingId, pos])=>{
+        const dist = Math.hypot(pos.x - x, pos.y - y);
+        if(dist <= DROP_RADIUS) swapTargetId = existingId;
+      });
+      if(swapTargetId){
+        performSwap(data.team, data.id, swapTargetId);
+      } else {
+        toast('6 already on the pitch — drop directly onto the player you\'re subbing off');
+      }
+      return;
+    }
+    placePlayerAt(data.team, data.id, x, y);
+  });
+
+  async function performSwap(team, inId, outId){
+    const posMap = team==='us' ? posUs : posThem;
+    const outPos = posMap[outId];
+    if(!outPos) return;
+    delete posMap[outId];
+    posMap[inId] = outPos;
+    if(team==='us'){ await savePosUs(); } else { await savePosThem(); }
+    pendingSubIn = null;
+    renderPitchTokens(); renderBench();
+    const roster = team==='us' ? players : opponents;
+    const inP = roster.find(p=>p.id===inId);
+    const outP = roster.find(p=>p.id===outId);
+    toast(`${inP?inP.name:'Sub'} ON for ${outP?outP.name:'player'}`);
+  }
+
+  async function placePlayerAt(team, id, x, y){
+    if(team==='us'){ posUs[id] = {x,y}; await savePosUs(); }
+    else { posThem[id] = {x,y}; await savePosThem(); }
+    renderPitchTokens(); renderBench();
+  }
+
+  function renderPitchTokens(){
+    document.querySelectorAll('.token').forEach(t=>t.remove());
+    Object.entries(posUs).forEach(([id,pos])=>{
+      const p = players.find(pl=>pl.id===id); if(!p) return;
+      renderToken(id, pos, p.number, p.name, p.position==='GK', 'us', 'us');
+    });
+    Object.entries(posThem).forEach(([id,pos])=>{
+      const p = opponents.find(pl=>pl.id===id); if(!p) return;
+      renderToken(id, pos, p.number, p.name, p.position==='GK', 'them', 'them');
+    });
+  }
+  function renderToken(id, pos, number, name, isGK, team, dragTeam){
+    const tok = document.createElement('div');
+    tok.className = 'token' + (team==='them'?' them':'') + (isGK?' gk':'') + (dragTeam==='us' && pendingSubIn ? ' sub-target':'');
+    tok.style.left = pos.x+'%'; tok.style.top = pos.y+'%';
+    tok.draggable = true; tok.dataset.id = id;
+    tok.innerHTML = `<div class="circle">${number}<div class="tag">${escapeHtml(name)}</div></div>`;
+    tok.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', JSON.stringify({id, team:dragTeam})); });
+    tok.addEventListener('click', ()=>{
+      if(dragTeam==='us' && pendingSubIn && pendingSubIn !== id){
+        performSwap('us', pendingSubIn, id);
+      }
+    });
+    pitch.appendChild(tok);
+  }
+
+  // ---------- FORMATIONS ----------
+  // coordinates in % where y=0 is TOP goal line, y=100 is BOTTOM goal line
+  // WE attack downward (toward y=100), THEY attack upward (toward y=0) — standard convention: us defends top, attacks bottom half visually inverted is confusing,
+  // so: US defends the TOP goal (their own goal near y=0..20) and attacks toward BOTTOM (y=100). Opponent mirrors, defending bottom, attacking top.
+  const formationsUs = {
+    attack132: [ {role:'GK', x:50, y:8}, {role:'DEF', x:50, y:28}, {role:'WIDE', x:24, y:50}, {role:'PIVOT10', x:76, y:50}, {role:'STRIKER', x:34, y:78}, {role:'STRIKER', x:66, y:78} ],
+    diamond:   [ {role:'GK', x:50, y:8}, {role:'WIDE', x:22, y:42}, {role:'WIDE', x:78, y:42}, {role:'PIVOT10', x:50, y:58}, {role:'STRIKER', x:50, y:85} ],
+    box22:     [ {role:'GK', x:50, y:8}, {role:'WIDE', x:26, y:35}, {role:'WIDE', x:74, y:35}, {role:'STRIKER', x:32, y:68}, {role:'STRIKER', x:68, y:68} ],
+    overload132:[{role:'GK', x:50, y:8}, {role:'PIVOT10', x:50, y:30}, {role:'WIDE', x:22, y:60}, {role:'STRIKER', x:50, y:75}, {role:'WIDE', x:78, y:60} ],
+  };
+  const formationsThem = {
+    opp212:    [ {role:'GK', x:50, y:92}, {role:'DEF', x:28, y:70}, {role:'DEF', x:72, y:70}, {role:'WIDE', x:50, y:55}, {role:'STRIKER', x:32, y:30}, {role:'STRIKER', x:68, y:30} ],
+    oppdiamond:[ {role:'GK', x:50, y:92}, {role:'DEF', x:22, y:58}, {role:'DEF', x:78, y:58}, {role:'WIDE', x:50, y:42}, {role:'STRIKER', x:50, y:18} ],
+    oppbox:    [ {role:'GK', x:50, y:92}, {role:'DEF', x:26, y:65}, {role:'DEF', x:74, y:65}, {role:'STRIKER', x:32, y:32}, {role:'STRIKER', x:68, y:32} ],
+    opp311:    [ {role:'GK', x:50, y:92}, {role:'DEF', x:22, y:72}, {role:'DEF', x:50, y:76}, {role:'DEF', x:78, y:72}, {role:'WIDE', x:50, y:50}, {role:'STRIKER', x:50, y:22} ],
+    opp221:    [ {role:'GK', x:50, y:92}, {role:'DEF', x:30, y:68}, {role:'DEF', x:70, y:68}, {role:'WIDE', x:30, y:42}, {role:'WIDE', x:70, y:42}, {role:'STRIKER', x:50, y:18} ],
+  };
+
+  function applyFormation(team, key){
+    const roster = team==='us' ? players : opponents;
+    const template = team==='us' ? formationsUs[key] : formationsThem[key];
+    if(!template || roster.length===0) return;
+    const used = new Set();
+    const newPositions = {};
+    template.forEach(slot=>{
+      let candidate;
+      if(team==='us') candidate = roster.find(p=>p.position===slot.role && p.starter && !used.has(p.id));
+      if(!candidate) candidate = roster.find(p=>p.position===slot.role && !used.has(p.id));
+      if(!candidate) candidate = roster.find(p=>!used.has(p.id));
+      if(candidate){ used.add(candidate.id); newPositions[candidate.id] = {x:slot.x, y:slot.y}; }
+    });
+    if(team==='us'){ posUs = newPositions; savePosUs(); }
+    else { posThem = newPositions; savePosThem(); }
+    renderPitchTokens(); renderBench();
+  }
+
+  document.getElementById('applyFormationUsBtn').addEventListener('click', ()=>{
+    applyFormation('us', document.getElementById('formationSelectUs').value);
+    toast('Our team snapped into shape');
+  });
+  document.getElementById('applyFormationThemBtn').addEventListener('click', ()=>{
+    applyFormation('them', document.getElementById('formationSelectThem').value);
+    toast('Opponent snapped into shape');
+    renderCounterBrief();
+  });
+
+  // ---------- COUNTER BRIEF ----------
+  const counterBriefs = {
+    opp212: `<b style="color:var(--chalk)">Their 2-1-2 overloads your wide areas.</b><br>Shift to our Box (2-2) out of possession. Wide players show them inside, never let them reach the byline. Deep pivot screens the central lane.`,
+    oppdiamond: `<b style="color:var(--chalk)">Their Diamond dominates the middle.</b><br>Play through the channels, not the middle. Stretch their base wide, overload one flank 2v1, switch quickly.`,
+    oppbox: `<b style="color:var(--chalk)">Their Box (2-2) is compact, no out-ball.</b><br>Press high, force long, win second balls. Our 10 steps to press their deepest player.`,
+    opp311: `<b style="color:var(--chalk)">Their low block invites you on.</b><br>Patience — rotate side to side to drag their back three apart, then attack the gap. Don't overcommit early.`,
+    opp221: `<b style="color:var(--chalk)">Their 2-2-1 direct/long-ball approach.</b><br>Win first contact. Be aggressive on the bounce, 10 drops to mop up second balls.`
+  };
+  function renderCounterBrief(){
+    const val = document.getElementById('formationSelectThem').value;
+    document.getElementById('counterBrief').innerHTML = counterBriefs[val] || '';
+  }
+  document.getElementById('formationSelectThem').addEventListener('change', renderCounterBrief);
+
+  // ---------- OVERLAY LAYERS (press / pass / cross) ----------
+  document.querySelectorAll('.overlay-chip[data-layer]').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const layer = chip.dataset.layer;
+      if(activeLayers.has(layer)){ activeLayers.delete(layer); chip.classList.remove('active'); }
+      else { activeLayers.add(layer); chip.classList.add('active'); }
+      drawOverlays();
+    });
+  });
+  document.getElementById('clearOverlaysBtn').addEventListener('click', ()=>{
+    activeLayers.clear();
+    document.querySelectorAll('.overlay-chip[data-layer]').forEach(c=>c.classList.remove('active'));
+    drawOverlays();
+  });
+
+  function svgArrowDefs(){
+    return `<defs>
+      <marker id="arrUs" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#d4ff3f"/></marker>
+      <marker id="arrThem" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#ff5a5f"/></marker>
+      <marker id="arrCross" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0 0,4 2,0 4" fill="#4fd3ff"/></marker>
+    </defs>`;
+  }
+
+  function drawOverlays(){
+    const layer = document.getElementById('arrowLayer');
+    layer.innerHTML = '';
+    if(activeLayers.size===0){ updateLegend(); return; }
+
+    let svgContent = `<svg width="100%" height="100%" viewBox="0 0 100 133.33" style="position:absolute;inset:0;">${svgArrowDefs()}`;
+
+    if(activeLayers.has('press')){
+      // press triggers: our front players converge on nearest opponent defender
+      svgContent += `
+        <line x1="34" y1="78" x2="28" y2="70" stroke="#d4ff3f" stroke-width="0.7" marker-end="url(#arrUs)" stroke-dasharray="2,1.5"/>
+        <line x1="66" y1="78" x2="72" y2="70" stroke="#d4ff3f" stroke-width="0.7" marker-end="url(#arrUs)" stroke-dasharray="2,1.5"/>
+        <line x1="76" y1="50" x2="50" y2="55" stroke="#d4ff3f" stroke-width="0.7" marker-end="url(#arrUs)" stroke-dasharray="2,1.5"/>
+        <line x1="24" y1="50" x2="50" y2="55" stroke="#d4ff3f" stroke-width="0.7" marker-end="url(#arrUs)" stroke-dasharray="2,1.5"/>
+      `;
+    }
+    if(activeLayers.has('pass')){
+      // passing lane options from deep 10 / wide players
+      svgContent += `
+        <line x1="76" y1="50" x2="34" y2="78" stroke="#4fd3ff" stroke-width="0.6" marker-end="url(#arrCross)" stroke-dasharray="1,1.5"/>
+        <line x1="76" y1="50" x2="66" y2="78" stroke="#4fd3ff" stroke-width="0.6" marker-end="url(#arrCross)" stroke-dasharray="1,1.5"/>
+        <line x1="24" y1="50" x2="76" y2="50" stroke="#4fd3ff" stroke-width="0.6" marker-end="url(#arrCross)" stroke-dasharray="1,1.5"/>
+        <line x1="50" y1="28" x2="24" y2="50" stroke="#4fd3ff" stroke-width="0.6" marker-end="url(#arrCross)" stroke-dasharray="1,1.5"/>
+      `;
+    }
+    if(activeLayers.has('cross')){
+      // crossing routine: wide player to back post run
+      svgContent += `
+        <path d="M 24 50 Q 40 65, 66 78" fill="none" stroke="#ffb347" stroke-width="0.8" marker-end="url(#arrCross)"/>
+        <line x1="34" y1="78" x2="66" y2="82" stroke="#ffb347" stroke-width="0.7" stroke-dasharray="2,1" marker-end="url(#arrCross)"/>
+      `;
+    }
+    svgContent += `</svg>`;
+    layer.innerHTML = svgContent;
+    updateLegend();
+  }
+  function updateLegend(){
+    const el = document.getElementById('overlayLegend');
+    let html = '';
+    if(activeLayers.has('press')) html += `<span><span class="swatch" style="border-color:var(--accent);"></span>Press trigger</span>`;
+    if(activeLayers.has('pass')) html += `<span><span class="swatch" style="border-color:#4fd3ff;"></span>Pass lane</span>`;
+    if(activeLayers.has('cross')) html += `<span><span class="swatch" style="border-color:#ffb347;"></span>Cross/run</span>`;
+    el.innerHTML = html;
+  }
+
+  // ---------- SCENARIO PRESETS ----------
+  document.getElementById('loadScenarioBtn').addEventListener('click', ()=>{
+    const val = document.getElementById('scenarioSelect').value;
+    if(!val) return;
+    activeLayers.clear();
+    document.querySelectorAll('.overlay-chip[data-layer]').forEach(c=>c.classList.remove('active'));
+
+    if(val==='press212'){
+      applyFormation('us','box22'); applyFormation('them','opp212');
+      document.getElementById('formationSelectUs').value='box22';
+      document.getElementById('formationSelectThem').value='opp212';
+      activeLayers.add('press'); document.querySelector('.overlay-chip[data-layer="press"]').classList.add('active');
+      toast('Loaded: Counter-Press vs 2-1-2');
+    } else if(val==='pressdiamond'){
+      applyFormation('us','attack132'); applyFormation('them','oppdiamond');
+      document.getElementById('formationSelectUs').value='attack132';
+      document.getElementById('formationSelectThem').value='oppdiamond';
+      activeLayers.add('pass'); document.querySelector('.overlay-chip[data-layer="pass"]').classList.add('active');
+      toast('Loaded: Counter vs Diamond');
+    } else if(val==='lowblock'){
+      applyFormation('us','attack132'); applyFormation('them','opp311');
+      document.getElementById('formationSelectUs').value='attack132';
+      document.getElementById('formationSelectThem').value='opp311';
+      activeLayers.add('pass'); document.querySelector('.overlay-chip[data-layer="pass"]').classList.add('active');
+      toast('Loaded: Breaking a Low Block');
+    } else if(val==='chasing'){
+      applyFormation('us','overload132'); applyFormation('them','opp221');
+      document.getElementById('formationSelectUs').value='overload132';
+      document.getElementById('formationSelectThem').value='opp221';
+      activeLayers.add('press'); document.querySelector('.overlay-chip[data-layer="press"]').classList.add('active');
+      toast('Loaded: Chasing the Game');
+    } else if(val==='corner'){
+      applyFormation('us','attack132'); applyFormation('them','oppbox');
+      document.getElementById('formationSelectUs').value='attack132';
+      document.getElementById('formationSelectThem').value='oppbox';
+      activeLayers.add('cross'); document.querySelector('.overlay-chip[data-layer="cross"]').classList.add('active');
+      toast('Loaded: Corner Routine');
+    }
+    drawOverlays();
+    renderCounterBrief();
+  });
+
+  // ---------- SET PIECES CONTENT ----------
+  const setPieceData = {
+    kickoff: [
+      {h:'Standard Kick-Off — Third-Man Run', p:'Striker touches back to the 10. Both wide players make opposite decoy runs — one drags a defender short, one sprints in behind. The 10 plays first-time into the vacated space.'},
+      {h:'Kick-Off Trap (vs high press)', p:'If pressed immediately: play backward to the GK, GK switches long diagonal to the far wide player who stayed high. Beats the press in one pass.'}
+    ],
+    corner: [
+      {h:'Near-Post Flick', p:'Deliver low and hard to the near post. Striker makes a checked run to flick it across goal. Far post runner arrives late — timing beats marking on a small pitch.'},
+      {h:'Short Corner Overload', p:'Play short to the wide player, creating an instant 2v1 in the corner. Combine to cut back to the edge of the box for the 10.'}
+    ],
+    freekick: [
+      {h:'Disguised Direct Effort', p:'Two players stand over the ball. One steps over, the other strikes early and low before the keeper resets — go before the wall is fully set.'},
+      {h:'Third Player Run', p:'While two stand over the ball, a third (usually the far wide player) makes a blindside run to the back post.'}
+    ],
+    defensive: [
+      {h:'Wall Discipline', p:'A 2-man wall covers a huge share of goal at this size. Non-wall players zone-mark the two most dangerous runners, GK covers the side the wall doesn\'t.'},
+      {h:'Defending the Short Corner', p:'Never leave a short corner unmarked — nearest wide player closes it down immediately.'}
+    ]
+  };
+  let currentSP = 'kickoff';
+  document.getElementById('spChips').addEventListener('click', e=>{
+    const chip = e.target.closest('.overlay-chip'); if(!chip) return;
+    document.querySelectorAll('#spChips .overlay-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active'); currentSP = chip.dataset.sp; renderSP();
+  });
+  function renderSP(){
+    const c = document.getElementById('spContent'); c.innerHTML='';
+    setPieceData[currentSP].forEach(item=>{
+      const card = document.createElement('div');
+      card.className = 'brief-card';
+      card.innerHTML = `<h3>${item.h}</h3><p>${item.p}</p>`;
+      c.appendChild(card);
+    });
+  }
+
+  // ---------- RENDER ALL ----------
+  function renderAll(){
+    renderRoster(); renderOppRoster(); renderBench(); renderPitchTokens();
+    renderCounterBrief(); renderSP(); drawOverlays();
+  }
+
+  loadAll();
+})();
+</script>
+</body>
+</html>
